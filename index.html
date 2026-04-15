@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Electricity Analyzer</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- jsPDF & html2canvas for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-default: #FAFAFA;
+            --bg-card: #FFFFFF;
+            --text-primary: #0A0A0A;
+            --text-secondary: #404040;
+            --text-muted: #737373;
+            --brand-primary: #FFDE59;
+            --brand-primary-hover: #F4CD34;
+            --brand-secondary: #BAE6FD;
+            --brand-accent: #FF914D;
+            --brand-success: #A7F3D0;
+            --brand-danger: #FDA4AF;
+            --brand-purple: #DDD6FE;
+            --border-black: #000000;
+            --shadow: 6px 6px 0px 0px rgba(0,0,0,1);
+            --shadow-sm: 4px 4px 0px 0px rgba(0,0,0,1);
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--bg-default);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        body.dark-mode {
+            --bg-default: #0A0A0A;
+            --bg-card: #1A1A1A;
+            --text-primary: #FAFAFA;
+            --text-secondary: #D4D4D4;
+            --text-muted: #A3A3A3;
+            --border-black: #FAFAFA;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+            margin-bottom: 15px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icon {
+            font-size: 3rem;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--brand-primary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-black);
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease-out;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px rgba(0,0,0,1);
+        }
+
+        .btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--brand-secondary);
+        }
+
+        .btn-accent {
+            background: var(--brand-accent);
+        }
+
+        .btn-danger {
+            background: var(--brand-danger);
+        }
+
+        .btn-success {
+            background: var(--brand-success);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s ease-out;
+            margin-bottom: 24px;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        /* Summary Cards */
+        .summary-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .summary-card.yellow {
+            background: var(--brand-primary);
+        }
+
+        .summary-card.blue {
+            background: var(--brand-secondary);
+        }
+
+        .summary-card.green {
+            background: var(--brand-success);
+        }
+
+        .summary-card.purple {
+            background: var(--brand-purple);
+        }
+
+        .summary-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            font-family: 'Outfit', sans-serif;
+            margin: 10px 0;
+        }
+
+        .summary-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-family: 'Work Sans', sans-serif;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(255, 222, 89, 0.5);
+        }
+
+        /* Appliance List */
+        .appliance-item {
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .appliance-info {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .appliance-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .appliance-details {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Insights */
+        .insight-item {
+            background: var(--brand-secondary);
+            border: 2px solid var(--border-black);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .insight-item::before {
+            content: "💡 ";
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border: 2px solid var(--border-black);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: var(--brand-primary);
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-black);
+        }
+
+        th {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--brand-secondary);
+        }
+
+        /* Toggle Switch */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: var(--text-muted);
+            border: 2px solid var(--border-black);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: var(--brand-success);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 22px;
+            height: 22px;
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(30px);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 2px solid var(--border-black);
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: var(--shadow);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background: var(--brand-danger);
+            border: 2px solid var(--border-black);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .summary-value {
+                font-size: 2rem;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Utility Classes */
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .flex {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .hide {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">
+                <span class="header-icon">⚡</span>
+                <div>
+                    <h1 data-testid="app-title">Smart Home Electricity Analyzer</h1>
+                    <p style="color: var(--text-secondary); font-weight: 600;">Track, Analyze, Save Money!</p>
+                </div>
+            </div>
+            <div class="flex-center">
+                <div class="toggle-container">
+                    <span>🌞</span>
+                    <div class="toggle-switch" id="darkModeToggle" data-testid="dark-mode-toggle">
+                        <div class="toggle-slider"></div>
+                    </div>
+                    <span>🌙</span>
+                </div>
+                <button class="btn btn-accent btn-small" id="exportPdfBtn" data-testid="export-pdf-btn">📄 Export PDF</button>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-4" data-testid="summary-cards">
+            <div class="summary-card yellow">
+                <div class="summary-label">Total Units (kWh)</div>
+                <div class="summary-value" id="totalUnits" data-testid="total-units">0.00</div>
+            </div>
+            <div class="summary-card blue">
+                <div class="summary-label">Estimated Bill</div>
+                <div class="summary-value" id="estimatedBill" data-testid="estimated-bill">₹0</div>
+            </div>
+            <div class="summary-card green">
+                <div class="summary-label">Highest Consumer</div>
+                <div class="summary-value" id="highestConsumer" data-testid="highest-consumer" style="font-size: 1.5rem;">-</div>
+            </div>
+            <div class="summary-card purple">
+                <div class="summary-label">Active Days</div>
+                <div class="summary-value" id="activeDays" data-testid="active-days">0/30</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-2">
+            <!-- Input Section -->
+            <div class="card">
+                <h2>📝 Daily Usage Input</h2>
+                
+                <div class="form-group">
+                    <label for="daySelect">Select Day</label>
+                    <select id="daySelect" data-testid="day-select">
+                        <!-- Days will be populated by JS -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <div class="toggle-container">
+                        <label style="margin: 0;">Skip This Day</label>
+                        <div class="toggle-switch" id="skipDayToggle" data-testid="skip-day-toggle">
+                            <div class="toggle-slider"></div>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">Mark if not at home or no usage</p>
+                </div>
+
+                <div id="applianceInputs" data-testid="appliance-inputs">
+                    <h3>Add Appliances</h3>
+                    
+                    <div class="form-group">
+                        <label for="applianceType">Appliance Type</label>
+                        <select id="applianceType" data-testid="appliance-type-select">
+                            <option value="fan">Fan (75W)</option>
+                            <option value="light">Light (10W)</option>
+                            <option value="bulb">Small Bulb (9W)</option>
+                            <option value="tv">TV (100W)</option>
+                            <option value="charger">Mobile Charger (65W)</option>
+                            <option value="mixer">Mixer (500W)</option>
+                            <option value="chimney">Chimney (150W)</option>
+                            <option value="custom">Custom Appliance</option>
+                        </select>
+                    </div>
+
+                    <div id="customFields" class="hide">
+                        <div class="form-group">
+                            <label for="customName">Appliance Name</label>
+                            <input type="text" id="customName" placeholder="e.g., Refrigerator" data-testid="custom-name-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="customPower">Power (Watts)</label>
+                            <input type="number" id="customPower" placeholder="e.g., 150" data-testid="custom-power-input">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quantity">Quantity</label>
+                        <input type="number" id="quantity" value="1" min="1" data-testid="quantity-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hours">Usage Hours</label>
+                        <input type="number" id="hours" value="1" min="0" step="0.1" data-testid="hours-input">
+                    </div>
+
+                    <button class="btn" id="addApplianceBtn" data-testid="add-appliance-btn">➕ Add Appliance</button>
+                </div>
+
+                <div class="mt-20">
+                    <h3>Today's Appliances</h3>
+                    <div id="todayAppliances" data-testid="today-appliances">
+                        <p style="color: var(--text-muted);">No appliances added yet</p>
+                    </div>
+                </div>
+
+                <div class="flex mt-20">
+                    <button class="btn btn-secondary btn-small" id="powerSettingsBtn" data-testid="power-settings-btn">⚙️ Power Settings</button>
+                    <button class="btn btn-danger btn-small" id="clearDataBtn" data-testid="clear-data-btn">🗑️ Clear All Data</button>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div>
+                <div class="card">
+                    <h2>📊 Device Consumption</h2>
+                    <div class="chart-container">
+                        <canvas id="pieChart" data-testid="pie-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>📈 Daily Trends</h2>
+                    <div class="chart-container">
+                        <canvas id="lineChart" data-testid="line-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Insights Section -->
+        <div class="card">
+            <h2>🧠 Smart Insights</h2>
+            <div id="insightsContainer" data-testid="insights-container">
+                <p style="color: var(--text-muted);">Add appliances to generate insights...</p>
+            </div>
+        </div>
+
+        <!-- Monthly Overview Table -->
+        <div class="card">
+            <h2>📅 Monthly Overview</h2>
+            <div style="overflow-x: auto;">
+                <table data-testid="monthly-table">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Status</th>
+                            <th>Units (kWh)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthlyTableBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Power Settings Modal -->
+    <div class="modal" id="powerSettingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Power Settings</h2>
+                <button class="close-btn" id="closePowerSettings" data-testid="close-power-settings">×</button>
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">Edit default power consumption for appliances (in Watts)</p>
+            
+            <div class="form-group">
+                <label for="fanPower">Fan</label>
+                <input type="number" id="fanPower" value="75" data-testid="fan-power-input">
+            </div>
+            <div class="form-group">
+                <label for="lightPower">Light</label>
+                <input type="number" id="lightPower" value="10" data-testid="light-power-input">
+            </div>
+            <div class="form-group">
+                <label for="bulbPower">Small Bulb</label>
+                <input type="number" id="bulbPower" value="9" data-testid="bulb-power-input">
+            </div>
+            <div class="form-group">
+                <label for="tvPower">TV</label>
+                <input type="number" id="tvPower" value="100" data-testid="tv-power-input">
+            </div>
+            <div class="form-group">
+                <label for="chargerPower">Mobile Charger</label>
+                <input type="number" id="chargerPower" value="65" data-testid="charger-power-input">
+            </div>
+            <div class="form-group">
+                <label for="mixerPower">Mixer</label>
+                <input type="number" id="mixerPower" value="500" data-testid="mixer-power-input">
+            </div>
+            <div class="form-group">
+                <label for="chimneyPower">Chimney</label>
+                <input type="number" id="chimneyPower" value="150" data-testid="chimney-power-input">
+            </div>
+
+            <button class="btn btn-success" id="savePowerSettings" data-testid="save-power-settings-btn">💾 Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA STRUCTURE ====================
+        let appData = {
+            powerSettings: {
+                fan: 75,
+                light: 10,
+                bulb: 9,
+                tv: 100,
+                charger: 65,
+                mixer: 500,
+                chimney: 150
+            },
+            dailyData: {} // day1: { skipped: false, appliances: [] }
+        };
+
+        let charts = {
+            pie: null,
+            line: null
+        };
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            loadData();
+            populateDaySelect();
+            setupEventListeners();
+            updateDashboard();
+            renderCharts();
+            loadPowerSettings();
+        }
+
+        // ==================== LOCAL STORAGE ====================
+        function saveData() {
+            localStorage.setItem('electricityData', JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('electricityData');
+            if (saved) {
+                appData = JSON.parse(saved);
+            } else {
+                // Initialize 30 days
+                for (let i = 1; i <= 30; i++) {
+                    appData.dailyData[`day${i}`] = {
+                        skipped: false,
+                        appliances: []
+                    };
+                }
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                localStorage.removeItem('electricityData');
+                appData.dailyData = {};
+                for (let i = 1; i <= 30; i++) {
+                    appData.dailyData[`day${i}`] = {
+                        skipped: false,
+                        appliances: []
+                    };
+                }
+                saveData();
+                updateDashboard();
+                renderCharts();
+                loadTodayAppliances();
+                alert('All data cleared successfully!');
+            }
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        function setupEventListeners() {
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+            
+            // Day selector
+            document.getElementById('daySelect').addEventListener('change', onDayChange);
+            
+            // Skip day toggle
+            document.getElementById('skipDayToggle').addEventListener('click', toggleSkipDay);
+            
+            // Appliance type selector
+            document.getElementById('applianceType').addEventListener('change', onApplianceTypeChange);
+            
+            // Add appliance button
+            document.getElementById('addApplianceBtn').addEventListener('click', addAppliance);
+            
+            // Power settings
+            document.getElementById('powerSettingsBtn').addEventListener('click', openPowerSettings);
+            document.getElementById('closePowerSettings').addEventListener('click', closePowerSettings);
+            document.getElementById('savePowerSettings').addEventListener('click', savePowerSettingsHandler);
+            
+            // Clear data
+            document.getElementById('clearDataBtn').addEventListener('click', clearAllData);
+            
+            // Export PDF
+            document.getElementById('exportPdfBtn').addEventListener('click', exportToPDF);
+            
+            // Close modal on outside click
+            document.getElementById('powerSettingsModal').addEventListener('click', function(e) {
+                if (e.target.id === 'powerSettingsModal') {
+                    closePowerSettings();
+                }
+            });
+        }
+
+        // ==================== DARK MODE ====================
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const toggle = document.getElementById('darkModeToggle');
+            toggle.classList.toggle('active');
+            
+            // Update charts
+            renderCharts();
+        }
+
+        // ==================== DAY SELECTION ====================
+        function populateDaySelect() {
+            const select = document.getElementById('daySelect');
+            select.innerHTML = '';
+            for (let i = 1; i <= 30; i++) {
+                const option = document.createElement('option');
+                option.value = `day${i}`;
+                option.textContent = `Day ${i}`;
+                select.appendChild(option);
+            }
+        }
+
+        function onDayChange() {
+            const day = document.getElementById('daySelect').value;
+            const dayData = appData.dailyData[day];
+            
+            // Update skip toggle
+            const skipToggle = document.getElementById('skipDayToggle');
+            if (dayData.skipped) {
+                skipToggle.classList.add('active');
+            } else {
+                skipToggle.classList.remove('active');
+            }
+            
+            // Show appliances for this day
+            loadTodayAppliances();
+        }
+
+        function toggleSkipDay() {
+            const day = document.getElementById('daySelect').value;
+            const toggle = document.getElementById('skipDayToggle');
+            
+            toggle.classList.toggle('active');
+            appData.dailyData[day].skipped = toggle.classList.contains('active');
+            
+            saveData();
+            updateDashboard();
+            renderCharts();
+        }
+
+        // ==================== APPLIANCE INPUT ====================
+        function onApplianceTypeChange() {
+            const type = document.getElementById('applianceType').value;
+            const customFields = document.getElementById('customFields');
+            
+            if (type === 'custom') {
+                customFields.classList.remove('hide');
+            } else {
+                customFields.classList.add('hide');
+            }
+        }
+
+        function addAppliance() {
+            const day = document.getElementById('daySelect').value;
+            const type = document.getElementById('applianceType').value;
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            const hours = parseFloat(document.getElementById('hours').value) || 0;
+            
+            let name, power;
+            
+            if (type === 'custom') {
+                name = document.getElementById('customName').value.trim();
+                power = parseInt(document.getElementById('customPower').value) || 0;
+                
+                if (!name || power <= 0) {
+                    alert('Please enter valid custom appliance name and power!');
+                    return;
+                }
+            } else {
+                const typeNames = {
+                    fan: 'Fan',
+                    light: 'Light',
+                    bulb: 'Small Bulb',
+                    tv: 'TV',
+                    charger: 'Mobile Charger',
+                    mixer: 'Mixer',
+                    chimney: 'Chimney'
+                };
+                name = typeNames[type];
+                power = appData.powerSettings[type];
+            }
+            
+            const appliance = {
+                name,
+                power,
+                quantity,
+                hours,
+                consumption: (power * quantity * hours) / 1000 // kWh
+            };
+            
+            appData.dailyData[day].appliances.push(appliance);
+            
+            // Reset form
+            document.getElementById('quantity').value = 1;
+            document.getElementById('hours').value = 1;
+            document.getElementById('customName').value = '';
+            document.getElementById('customPower').value = '';
+            
+            saveData();
+            loadTodayAppliances();
+            updateDashboard();
+            renderCharts();
+        }
+
+        function loadTodayAppliances() {
+            const day = document.getElementById('daySelect').value;
+            const dayData = appData.dailyData[day];
+            const container = document.getElementById('todayAppliances');
+            
+            if (dayData.skipped) {
+                container.innerHTML = '<p style="color: var(--brand-danger); font-weight: 600;">⚠️ This day is marked as skipped</p>';
+                return;
+            }
+            
+            if (dayData.appliances.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">No appliances added yet</p>';
+                return;
+            }
+            
+            let html = '';
+            dayData.appliances.forEach((app, index) => {
+                html += `
+                    <div class="appliance-item">
+                        <div class="appliance-info">
+                            <div class="appliance-name">${app.name}</div>
+                            <div class="appliance-details">
+                                ${app.quantity} unit(s) × ${app.hours}h × ${app.power}W = ${app.consumption.toFixed(3)} kWh
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-small" onclick="removeAppliance(${index})" data-testid="remove-appliance-${index}">×</button>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function removeAppliance(index) {
+            const day = document.getElementById('daySelect').value;
+            appData.dailyData[day].appliances.splice(index, 1);
+            saveData();
+            loadTodayAppliances();
+            updateDashboard();
+            renderCharts();
+        }
+
+        // ==================== CALCULATIONS ====================
+        function calculateTotalUnits() {
+            let total = 0;
+            Object.values(appData.dailyData).forEach(day => {
+                if (!day.skipped) {
+                    day.appliances.forEach(app => {
+                        total += app.consumption;
+                    });
+                }
+            });
+            return total;
+        }
+
+        function calculateBill(units) {
+            if (units <= 100) {
+                return 0;
+            }
+            return (units - 100) * 2.5;
+        }
+
+        function getActiveDays() {
+            let active = 0;
+            Object.values(appData.dailyData).forEach(day => {
+                if (!day.skipped && day.appliances.length > 0) {
+                    active++;
+                }
+            });
+            return active;
+        }
+
+        function getHighestConsumer() {
+            const deviceTotals = {};
+            
+            Object.values(appData.dailyData).forEach(day => {
+                if (!day.skipped) {
+                    day.appliances.forEach(app => {
+                        if (!deviceTotals[app.name]) {
+                            deviceTotals[app.name] = 0;
+                        }
+                        deviceTotals[app.name] += app.consumption;
+                    });
+                }
+            });
+            
+            let maxDevice = '-';
+            let maxConsumption = 0;
+            
+            Object.entries(deviceTotals).forEach(([device, consumption]) => {
+                if (consumption > maxConsumption) {
+                    maxConsumption = consumption;
+                    maxDevice = device;
+                }
+            });
+            
+            return maxDevice;
+        }
+
+        function getDeviceBreakdown() {
+            const breakdown = {};
+            
+            Object.values(appData.dailyData).forEach(day => {
+                if (!day.skipped) {
+                    day.appliances.forEach(app => {
+                        if (!breakdown[app.name]) {
+                            breakdown[app.name] = 0;
+                        }
+                        breakdown[app.name] += app.consumption;
+                    });
+                }
+            });
+            
+            return breakdown;
+        }
+
+        function getDailyTotals() {
+            const totals = [];
+            for (let i = 1; i <= 30; i++) {
+                const dayKey = `day${i}`;
+                const day = appData.dailyData[dayKey];
+                let total = 0;
+                
+                if (!day.skipped) {
+                    day.appliances.forEach(app => {
+                        total += app.consumption;
+                    });
+                }
+                
+                totals.push(total);
+            }
+            return totals;
+        }
+
+        // ==================== DASHBOARD UPDATE ====================
+        function updateDashboard() {
+            const totalUnits = calculateTotalUnits();
+            const bill = calculateBill(totalUnits);
+            const activeDays = getActiveDays();
+            const highestConsumer = getHighestConsumer();
+            
+            document.getElementById('totalUnits').textContent = totalUnits.toFixed(2);
+            document.getElementById('estimatedBill').textContent = `₹${bill.toFixed(2)}`;
+            document.getElementById('highestConsumer').textContent = highestConsumer;
+            document.getElementById('activeDays').textContent = `${activeDays}/30`;
+            
+            generateInsights();
+            updateMonthlyTable();
+        }
+
+        // ==================== INSIGHTS ====================
+        function generateInsights() {
+            const container = document.getElementById('insightsContainer');
+            const totalUnits = calculateTotalUnits();
+            const breakdown = getDeviceBreakdown();
+            const bill = calculateBill(totalUnits);
+            
+            if (Object.keys(breakdown).length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">Add appliances to generate insights...</p>';
+                return;
+            }
+            
+            let insights = [];
+            
+            // Top consumer percentage
+            Object.entries(breakdown).forEach(([device, consumption]) => {
+                const percentage = (consumption / totalUnits * 100).toFixed(1);
+                if (percentage > 20) {
+                    insights.push(`${device} consumes ${percentage}% of your total electricity`);
+                }
+            });
+            
+            // Bill status
+            if (totalUnits <= 100) {
+                insights.push(`Great! You're under the free limit. You have ${(100 - totalUnits).toFixed(2)} kWh remaining`);
+            } else {
+                const excess = totalUnits - 100;
+                insights.push(`You exceeded the free limit by ${excess.toFixed(2)} kWh. Bill: ₹${bill.toFixed(2)}`);
+            }
+            
+            // Savings suggestion
+            const topDevice = Object.entries(breakdown).sort((a, b) => b[1] - a[1])[0];
+            if (topDevice) {
+                const [device, consumption] = topDevice;
+                const savingsPerHour = consumption / 30 * 0.1 * 2.5; // 10% reduction
+                insights.push(`Reduce ${device} usage by 10% to save approximately ₹${savingsPerHour.toFixed(2)}/month`);
+            }
+            
+            // Active days insight
+            const activeDays = getActiveDays();
+            const skippedDays = 30 - activeDays;
+            if (skippedDays > 0) {
+                insights.push(`You saved electricity on ${skippedDays} day(s) by marking them as skipped`);
+            }
+            
+            let html = '';
+            insights.forEach(insight => {
+                html += `<div class="insight-item">${insight}</div>`;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ==================== MONTHLY TABLE ====================
+        function updateMonthlyTable() {
+            const tbody = document.getElementById('monthlyTableBody');
+            let html = '';
+            
+            for (let i = 1; i <= 30; i++) {
+                const dayKey = `day${i}`;
+                const day = appData.dailyData[dayKey];
+                let total = 0;
+                let status = 'Active';
+                
+                if (day.skipped) {
+                    status = '⏸️ Skipped';
+                } else {
+                    day.appliances.forEach(app => {
+                        total += app.consumption;
+                    });
+                    if (total === 0) {
+                        status = '⚪ No Data';
+                    }
+                }
+                
+                html += `
+                    <tr>
+                        <td><strong>Day ${i}</strong></td>
+                        <td>${status}</td>
+                        <td>${total.toFixed(3)} kWh</td>
+                        <td><button class="btn btn-small btn-secondary" onclick="viewDay(${i})" data-testid="view-day-${i}">View</button></td>
+                    </tr>
+                `;
+            }
+            
+            tbody.innerHTML = html;
+        }
+
+        function viewDay(dayNum) {
+            document.getElementById('daySelect').value = `day${dayNum}`;
+            onDayChange();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== CHARTS ====================
+        function renderCharts() {
+            renderPieChart();
+            renderLineChart();
+        }
+
+        function renderPieChart() {
+            const ctx = document.getElementById('pieChart');
+            const breakdown = getDeviceBreakdown();
+            
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#FAFAFA' : '#0A0A0A';
+            
+            if (charts.pie) {
+                charts.pie.destroy();
+            }
+            
+            const labels = Object.keys(breakdown);
+            const data = Object.values(breakdown);
+            
+            if (labels.length === 0) {
+                // Show empty state
+                ctx.getContext('2d').clearRect(0, 0, ctx.width, ctx.height);
+                return;
+            }
+            
+            charts.pie = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#FFDE59', '#BAE6FD', '#A7F3D0', '#FF914D', '#DDD6FE', '#FDA4AF'],
+                        borderColor: '#000000',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: textColor,
+                                font: {
+                                    family: 'Work Sans',
+                                    size: 14,
+                                    weight: '600'
+                                },
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.parsed.toFixed(2)} kWh`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: true
+                    }
+                }
+            });
+        }
+
+        function renderLineChart() {
+            const ctx = document.getElementById('lineChart');
+            const dailyTotals = getDailyTotals();
+            
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#FAFAFA' : '#0A0A0A';
+            const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+            
+            if (charts.line) {
+                charts.line.destroy();
+            }
+            
+            const labels = [];
+            for (let i = 1; i <= 30; i++) {
+                labels.push(`Day ${i}`);
+            }
+            
+            charts.line = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Daily Consumption (kWh)',
+                        data: dailyTotals,
+                        backgroundColor: 'rgba(255, 222, 89, 0.3)',
+                        borderColor: '#FFDE59',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#FF914D',
+                        pointBorderColor: '#000000',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: textColor,
+                                font: {
+                                    family: 'Work Sans',
+                                    size: 14,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: textColor,
+                                font: {
+                                    family: 'Work Sans'
+                                }
+                            },
+                            grid: {
+                                color: gridColor,
+                                borderDash: [5, 5]
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: textColor,
+                                font: {
+                                    family: 'Work Sans'
+                                },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                color: gridColor,
+                                borderDash: [5, 5]
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== POWER SETTINGS ====================
+        function openPowerSettings() {
+            document.getElementById('powerSettingsModal').classList.add('active');
+        }
+
+        function closePowerSettings() {
+            document.getElementById('powerSettingsModal').classList.remove('active');
+        }
+
+        function loadPowerSettings() {
+            document.getElementById('fanPower').value = appData.powerSettings.fan;
+            document.getElementById('lightPower').value = appData.powerSettings.light;
+            document.getElementById('bulbPower').value = appData.powerSettings.bulb;
+            document.getElementById('tvPower').value = appData.powerSettings.tv;
+            document.getElementById('chargerPower').value = appData.powerSettings.charger;
+            document.getElementById('mixerPower').value = appData.powerSettings.mixer;
+            document.getElementById('chimneyPower').value = appData.powerSettings.chimney;
+        }
+
+        function savePowerSettingsHandler() {
+            appData.powerSettings.fan = parseInt(document.getElementById('fanPower').value);
+            appData.powerSettings.light = parseInt(document.getElementById('lightPower').value);
+            appData.powerSettings.bulb = parseInt(document.getElementById('bulbPower').value);
+            appData.powerSettings.tv = parseInt(document.getElementById('tvPower').value);
+            appData.powerSettings.charger = parseInt(document.getElementById('chargerPower').value);
+            appData.powerSettings.mixer = parseInt(document.getElementById('mixerPower').value);
+            appData.powerSettings.chimney = parseInt(document.getElementById('chimneyPower').value);
+            
+            saveData();
+            closePowerSettings();
+            
+            // Recalculate all appliances with new power settings
+            Object.values(appData.dailyData).forEach(day => {
+                day.appliances.forEach(app => {
+                    // Only update if it's a preset appliance
+                    const presetMap = {
+                        'Fan': 'fan',
+                        'Light': 'light',
+                        'Small Bulb': 'bulb',
+                        'TV': 'tv',
+                        'Mobile Charger': 'charger',
+                        'Mixer': 'mixer',
+                        'Chimney': 'chimney'
+                    };
+                    
+                    const presetKey = presetMap[app.name];
+                    if (presetKey) {
+                        app.power = appData.powerSettings[presetKey];
+                        app.consumption = (app.power * app.quantity * app.hours) / 1000;
+                    }
+                });
+            });
+            
+            saveData();
+            updateDashboard();
+            renderCharts();
+            loadTodayAppliances();
+            
+            alert('Power settings saved successfully!');
+        }
+
+        // ==================== PDF EXPORT ====================
+        async function exportToPDF() {
+            const button = document.getElementById('exportPdfBtn');
+            button.textContent = '⏳ Generating...';
+            button.disabled = true;
+            
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const canvas = await html2canvas(document.getElementById('mainContainer'), {
+                    scale: 2,
+                    backgroundColor: document.body.classList.contains('dark-mode') ? '#0A0A0A' : '#FAFAFA'
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = 190;
+                const pageHeight = 277;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 10;
+                
+                pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight + 10;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                pdf.save('electricity-report.pdf');
+            } catch (error) {
+                alert('Error generating PDF: ' + error.message);
+            } finally {
+                button.textContent = '📄 Export PDF';
+                button.disabled = false;
+            }
+        }
+
+        // ==================== INITIALIZE APP ====================
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
